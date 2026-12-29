@@ -1,0 +1,16 @@
+pluginManagement {
+    repositories {
+        maven("https://maven.wcpe.top/repository/maven-releases/") {
+            content {
+                includeGroup("top.wcpe.taboolib")
+{{#ioc}}
+                includeGroup("top.wcpe.taboolib.ioc")
+{{/ioc}}
+            }
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "{{name}}"

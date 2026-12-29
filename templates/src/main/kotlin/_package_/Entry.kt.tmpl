@@ -1,0 +1,13 @@
+package {{packageName}}
+
+import taboolib.common.LifeCycle
+import taboolib.common.platform.Awake
+import taboolib.common.platform.Plugin
+import taboolib.common.platform.function.debug
+
+object Entry : Plugin() {
+    @Awake(LifeCycle.ENABLE)
+    fun announce() {
+        debug("问候服务已启用，输入 /{{command}} 试一试。")
+    }
+}

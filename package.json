@@ -1,0 +1,34 @@
+{
+  "name": "@wcpe/taboolib-starter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "浏览器和 Node.js 共用的 WCPE TabooLib 插件工程生成器",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "scripts": {
+    "compile": "node scripts/templates.mjs && tsc",
+    "build": "pnpm run compile && node scripts/presets.mjs",
+    "test": "pnpm run compile && node --test test/*.test.mjs",
+    "prepack": "pnpm run compile"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

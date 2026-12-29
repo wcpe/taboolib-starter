@@ -1,0 +1,31 @@
+package {{packageName}}
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+{{#ioc}}
+import top.wcpe.taboolib.ioc.IocTestContext
+{{/ioc}}
+
+class GreetingServiceTest {
+    @Test
+    @DisplayName("问候使用去除首尾空格的名字")
+    fun greetByName() {
+{{#plain}}
+        val service = GreetingService()
+{{/plain}}
+{{#ioc}}
+        val context = IocTestContext()
+        context.register(GreetingService::class.java)
+        context.initialize()
+        val service = requireNotNull(context.getBean(GreetingService::class.java))
+{{/ioc}}
+        assertEquals("你好，小明！", service.greet(" 小明 "))
+    }
+
+    @Test
+    @DisplayName("空白名字使用默认称呼")
+    fun greetAnonymous() {
+        assertEquals("你好，朋友！", GreetingService().greet("  "))
+    }
+}

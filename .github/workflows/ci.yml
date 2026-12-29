@@ -1,0 +1,138 @@
+name: 生成并验证插件模板
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: 测试生成器并打包源码
+    if: github.event_name != 'push' || github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
+      - name: 检查正式标签、包版本和主线提交
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: python3 .github/scripts/release.py check
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - name: 打包本次构建的生成器
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        # 跳过 prepack 的重复编译，生成器与四份预设使用同一份编译结果。
+        env:
+          npm_config_ignore_scripts: 'true'
+        run: pnpm pack --pack-destination dist
+      - name: 保存待验证的源码包和正式标签的生成器包
+        uses: actions/upload-artifact@v7
+        with:
+          name: taboolib-starter-sources
+          path: |
+            dist/*.zip
+            dist/*.tgz
+          if-no-files-found: error
+          compression-level: 0
+
+  verify:
+    name: 构建并检查 ${{ matrix.preset }}
+    needs: generate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: shared
+            project: GreetingShared
+          - preset: embedded
+            project: GreetingEmbedded
+          - preset: shared-ioc
+            project: GreetingSharedIoc
+          - preset: embedded-ioc
+            project: GreetingEmbeddedIoc
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: taboolib-starter-sources
+          path: dist
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.3
+      - name: 解压并构建独立工程
+        env:
+          PRESET: ${{ matrix.preset }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          unzip -q "dist/$PRESET.zip" -d .tmp
+          cd ".tmp/$PROJECT"
+          chmod +x gradlew
+          if [[ "$PRESET" == *-ioc ]]; then
+            ./gradlew clean build verifyTaboolibIoc analyzeTaboolibIocBeans
+          else
+            ./gradlew clean build
+          fi
+      - name: 校验插件成品和测试报告
+        run: python scripts/verify-artifact.py "${{ matrix.preset }}" ".tmp/${{ matrix.project }}"
+
+  release:
+    name: 发布生成器和四份已验证的源码包
+    needs: [generate, verify]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.deleted == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: taboolib-starter-sources
+          path: dist
+      - name: 校验附件并发布 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release.py publish
+
+  notify-docs:
+    name: 通知文档站检查新版本
+    needs: release
+    if: github.repository == 'wcpe/taboolib-starter'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: 可选的即时通知
+        env:
+          GH_TOKEN: ${{ secrets.TABOOLIB_DISPATCH_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "由文档站定时检查正式版。"
+            exit 0
+          fi
+          # 不传下载地址或版本，目标仓库自行核实最新正式版。
+          gh workflow run starter-sync.yml --repo wcpe/taboolib --ref main

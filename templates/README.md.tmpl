@@ -1,0 +1,36 @@
+# {{name}}
+
+由 {{author}} 创建的 Kotlin 插件。打包方式为{{description}}，使用 TabooLib {{taboolib}}。
+
+## 构建
+
+使用 JDK {{jdk}} 运行随项目提供的 Gradle Wrapper。在 Windows 上使用 `gradlew.bat`。
+
+```bash
+./gradlew clean build
+```
+
+将 `build/libs/{{name}}-{{version}}.jar` 放到 Bukkit 或 Paper 服务端的 `plugins/` 目录。
+{{#shared}}
+请同时安装一份 [Provider {{taboolib}}](https://github.com/wcpe/taboolib/releases/download/v{{taboolib}}/TabooLibProvider-{{taboolib}}.jar)。同服的共享插件会复用它提供的框架。
+{{/shared}}
+{{#embedded}}
+框架模块已内嵌，不需要安装 Provider。首次启动仍可能联网获取 Kotlin、协程等运行库。
+{{/embedded}}
+
+重启服务器，执行 `/{{command}}`。插件会向命令发送者问好。
+
+## 示例代码
+
+- [Entry.kt](src/main/kotlin/{{packagePath}}/Entry.kt) 处理插件生命周期。
+- [GreetingCommand.kt](src/main/kotlin/{{packagePath}}/GreetingCommand.kt) 注册命令并调用服务。
+- [GreetingService.kt](src/main/kotlin/{{packagePath}}/GreetingService.kt) 生成问候语。
+- [GreetingServiceTest.kt](src/test/kotlin/{{packagePath}}/GreetingServiceTest.kt) 验证问候逻辑。
+
+{{#ioc}}
+IoC {{ioc}} 在插件内独立运行。构建时由 IoC Gradle 插件 {{iocPlugin}} 生成 Bean 索引。运行时通过 `@field:Inject` 注入服务。执行 `./gradlew verifyTaboolibIoc analyzeTaboolibIocBeans` 可单独检查接管和注入关系。
+
+{{/ioc}}
+项目名在 `settings.gradle.kts` 中配置，包名和版本见 `gradle.properties`。修改包名时同步重命名主代码与测试包。`plugin.yml` 由构建插件生成。
+
+Gradle Wrapper 遵循 [Apache License 2.0](gradle/wrapper/LICENSE.txt)。

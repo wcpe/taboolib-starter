@@ -1,0 +1,76 @@
+import io.izzel.taboolib.gradle.Basic
+import io.izzel.taboolib.gradle.Bukkit
+
+plugins {
+    kotlin("jvm") version "{{kotlin}}"
+    id("top.wcpe.taboolib") version "{{plugin}}"
+{{#ioc}}
+    id("top.wcpe.taboolib.ioc") version "{{iocPlugin}}"
+{{/ioc}}
+}
+
+repositories {
+{{#ioc}}
+    maven("https://maven.wcpe.top/repository/maven-releases/") {
+        content { includeGroup("top.wcpe.taboolib.ioc") }
+    }
+{{/ioc}}
+    mavenCentral()
+    maven("https://libraries.minecraft.net/") {
+        content { includeGroup("com.mojang") }
+    }
+}
+
+kotlin {
+    jvmToolchain({{jdk}})
+}
+
+taboolib {
+    description {
+        name(rootProject.name)
+        desc("问候命令示例（{{description}}）")
+        contributors {
+            name("{{author}}")
+        }
+    }
+    env {
+        install(Basic, Bukkit)
+        sharedTabooLib = {{shared}}
+        bundleModules = {{embedded}}
+    }
+    version {
+        taboolib = "{{taboolib}}"
+        coroutines = "{{coroutines}}"
+    }
+}
+{{#ioc}}
+
+val iocRuntime = providers.gradleProperty("iocVersion").get()
+
+taboolibIoc {
+    autoTakeover(true)
+    iocVersion(iocRuntime)
+    analysisFailOnError(true)
+}
+
+// 测试支撑库的旧版 common 由框架插件的同版本依赖替代。
+configurations.testRuntimeClasspath {
+    exclude(group = "io.izzel.taboolib", module = "common")
+}
+configurations.testCompileClasspath {
+    exclude(group = "io.izzel.taboolib", module = "common")
+}
+{{/ioc}}
+
+dependencies {
+{{#ioc}}
+    compileOnly("top.wcpe.taboolib.ioc:taboolib-ioc-annotation:$iocRuntime")
+{{/ioc}}
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}

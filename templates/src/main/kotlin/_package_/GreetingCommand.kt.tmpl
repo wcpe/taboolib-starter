@@ -1,0 +1,29 @@
+package {{packageName}}
+
+import taboolib.common.platform.ProxyCommandSender
+import taboolib.common.platform.command.CommandBody
+import taboolib.common.platform.command.CommandHeader
+import taboolib.common.platform.command.PermissionDefault
+import taboolib.common.platform.command.mainCommand
+{{#ioc}}
+import top.wcpe.taboolib.ioc.annotation.Inject
+{{/ioc}}
+
+@CommandHeader(name = "{{command}}", description = "向命令发送者问好", permissionDefault = PermissionDefault.TRUE)
+object GreetingCommand {
+{{#plain}}
+    private val service = GreetingService()
+{{/plain}}
+{{#ioc}}
+    @field:Inject
+    lateinit var service: GreetingService
+        private set
+{{/ioc}}
+
+    @CommandBody
+    val main = mainCommand {
+        execute<ProxyCommandSender> { sender, _, _ ->
+            sender.sendMessage(service.greet(sender.name))
+        }
+    }
+}

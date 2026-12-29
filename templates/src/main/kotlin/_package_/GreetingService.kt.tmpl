@@ -1,0 +1,13 @@
+package {{packageName}}
+
+{{#ioc}}
+import top.wcpe.taboolib.ioc.annotation.Service
+
+@Service
+{{/ioc}}
+class GreetingService {
+    fun greet(name: String): String {
+        val recipient = name.trim().ifBlank { "朋友" }
+        return "你好，$recipient！"
+    }
+}
