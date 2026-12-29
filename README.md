@@ -61,7 +61,7 @@ JS
 
 1. 更新 `package.json` 的版本并将改动合入 `main`。确认四个模板均通过 CI，再在已验证的提交上推送与版本一致的 `vX.Y.Z` 正式标签。版本由维护者明确指定。
 2. 标签工作流校验提交和版本，重新运行生成器测试与四个模板的构建。成功后将四份源码 ZIP 和 `wcpe-taboolib-starter-X.Y.Z.tgz` 一起上传到 GitHub Release。
-3. 文档站的同步工作流合入 [wcpe/taboolib](https://github.com/wcpe/taboolib) 主线后，会每 15 分钟检查一次最新正式版。检测到新版本会创建依赖更新草稿 PR，也可手动运行该仓库的 Starter Sync 检查。同步只依赖公开的发布包，无需给此仓库授予文档站写权限。
+3. [Starter Sync](https://github.com/wcpe/taboolib/actions/workflows/starter-sync.yml) 每天凌晨 04:37（北京时间，UTC 20:37）检查最新正式版。检测到新版本会创建依赖更新草稿 PR，也可在 `wcpe/taboolib` 的 `main` 分支上手动运行检查。同步只依赖公开的发布包，无需给此仓库授予文档站写权限。
 4. 维护者审阅并合并依赖更新 PR 后，文档站才会通过 Docs Sync 部署。发布 Starter 本身不会直接覆盖线上站点。
 
 定时检查无需额外凭据。若维护者需要即时通知，可在文档站同步工作流合入后，给 Starter 配置仅限 `wcpe/taboolib` 的 `TABOOLIB_DISPATCH_TOKEN`，用于触发该仓库的 Actions 工作流。该令牌需要 Actions 写权限，请勿使用个人全权限令牌。即时通知只要求目标仓库重新检查公开正式版，不携带压缩包或版本参数。
