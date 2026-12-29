@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 
 
@@ -52,6 +53,21 @@ def missing_assets(release, title, notes, files):
     return missing
 
 
+def read_after_write(repo, tag, title, notes, files, *, uploaded=False):
+    # GitHub 刚接受写入时，列表接口可能暂时看不到草稿或刚上传的附件。
+    # 仅重试读取。内容冲突、身份不符和请求错误仍直接终止。
+    for delay in (0, 1, 2, 4, 8, 16, 30):
+        if delay:
+            time.sleep(delay)
+        release = find_release(repo, tag)
+        if release is None:
+            continue
+        missing = missing_assets(release, title, notes, files)
+        if not uploaded or not missing:
+            return release, missing
+    raise SystemExit("等待 GitHub 发布记录或附件同步超时，请核对后重跑失败作业")
+
+
 def check_remote_tag(repo, tag):
     # 比较原始标签对象，兼容轻量标签和附注标签。
     remote = run("gh", "api", f"repos/{repo}/git/ref/tags/{tag}", "--jq", ".object.sha")
@@ -70,13 +86,12 @@ def publish(repo, tag, head):
     if release is None:
         run("gh", "release", "create", tag, "--repo", repo, "--draft", "--verify-tag", "--target", head,
             "--title", title, "--notes", notes)
-        release = find_release(repo, tag)
-
-    missing = missing_assets(release, title, notes, files)
+        release, missing = read_after_write(repo, tag, title, notes, files)
+    else:
+        missing = missing_assets(release, title, notes, files)
     if release["draft"] and missing:
         run("gh", "release", "upload", tag, "--repo", repo, *(f"dist/{name}" for name in sorted(missing)))
-        release = find_release(repo, tag)
-        missing = missing_assets(release, title, notes, files)
+        release, missing = read_after_write(repo, tag, title, notes, files, uploaded=True)
     if missing:
         raise SystemExit("发布附件不完整，拒绝继续")
 
